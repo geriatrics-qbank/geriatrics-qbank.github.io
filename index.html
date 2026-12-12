@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5c63">
+<title>老年医学オンライン問題集（試作版）</title>
+<style>
+:root{
+  --bg:#f6f5f1; --card:#ffffff; --ink:#1d2326; --sub:#5b666b; --line:#e2e0d9;
+  --accent:#0f5c63; --accent-ink:#ffffff; --accent-soft:#e3efef;
+  --ok:#1f7a4d; --ok-soft:#e4f3ea; --ng:#b3382c; --ng-soft:#fae9e6; --point:#fbf3d9;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#14181a; --card:#1e2427; --ink:#eceeee; --sub:#a3adb1; --line:#323a3e;
+    --accent:#5fb9c0; --accent-ink:#0c1f21; --accent-soft:#213437;
+    --ok:#6fcf97; --ok-soft:#1c3327; --ng:#f08a7e; --ng-soft:#3a2320; --point:#33301f;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;
+  font-size:16px;line-height:1.75}
+.wrap{max-width:640px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:640px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;min-height:52px}
+header.top button{background:none;border:0;color:var(--accent);font-size:15px;padding:8px 4px;min-height:44px;cursor:pointer;font-family:inherit}
+header.top .title{font-weight:700;font-size:15px;flex:1}
+.bar{height:4px;background:var(--line)}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+h1{font-size:22px;line-height:1.4;margin:20px 0 4px}
+h2{font-size:15px;margin:28px 0 8px;color:var(--sub);font-weight:700}
+p{margin:0 0 12px}
+.lead{color:var(--sub);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.domain{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 10px;cursor:pointer;
+  font-family:inherit;font-size:16px;color:inherit;min-height:64px}
+.domain .tag{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.domain .nm{flex:1;line-height:1.4}
+.domain .nm small{display:block;color:var(--sub);font-size:13px}
+.domain .st{font-size:13px;color:var(--sub);white-space:nowrap}
+.domain .st.done{color:var(--ok);font-weight:700}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);
+  font-size:17px;font-weight:700;padding:14px;min-height:52px;cursor:pointer;font-family:inherit}
+.btn.ghost{background:none;color:var(--accent);border:1px solid var(--accent)}
+.badge{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:700;
+  border-radius:999px;padding:2px 12px;margin:12px 0 10px}
+.case p{margin-bottom:10px}
+.stem{font-weight:700;margin:16px 0 12px}
+.opt{display:flex;gap:10px;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);
+  border-radius:12px;padding:13px 14px;margin:0 0 10px;font-size:16px;line-height:1.6;color:inherit;
+  cursor:pointer;font-family:inherit;min-height:52px}
+.opt .k{font-weight:700;color:var(--sub);flex:none;width:1.2em}
+.opt[disabled]{cursor:default;opacity:1}
+.opt.correct{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--ng);background:var(--ng-soft)}
+.opt .note{display:block;font-size:14px;color:var(--sub);margin-top:4px}
+.opt .mark{font-weight:700;margin-right:4px}
+.opt.correct .mark{color:var(--ok)} .opt.wrong .mark{color:var(--ng)}
+.result{font-weight:700;font-size:18px;margin:18px 0 6px}
+.result.ok{color:var(--ok)} .result.ng{color:var(--ng)}
+.point{background:var(--point);border-radius:12px;padding:12px 14px;margin:14px 0;font-weight:700}
+.point small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+.book{border:1.5px solid var(--accent);border-radius:12px;padding:12px 14px;margin:14px 0}
+.book small{display:block;color:var(--accent);font-weight:700;font-size:12px}
+.refs{font-size:13px;color:var(--sub);padding-left:18px;margin:6px 0 0}
+.refs li{margin-bottom:4px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.foot .in{max-width:608px;margin:0 auto}
+.score{font-size:44px;font-weight:700;line-height:1.2;margin:8px 0}
+.score small{font-size:18px;color:var(--sub);font-weight:400}
+table.sum{width:100%;border-collapse:collapse;font-size:15px}
+table.sum td{padding:10px 4px;border-bottom:1px solid var(--line)}
+table.sum td:last-child{text-align:right;white-space:nowrap}
+.note-s{font-size:12px;color:var(--sub);margin-top:28px}
+.linkbtn{background:none;border:0;color:var(--sub);text-decoration:underline;font-size:13px;padding:10px 0;cursor:pointer;font-family:inherit}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="questions.js"></script>
+<script>
+(function(){
+  var DOMAINS = [
+    {key:'mind',            tag:'Mi', name:'Mind',            ja:'こころ・認知'},
+    {key:'mobility',        tag:'Mo', name:'Mobility',        ja:'からだ・移動'},
+    {key:'medications',     tag:'Me', name:'Medications',     ja:'薬'},
+    {key:'multicomplexity', tag:'Mc', name:'Multicomplexity', ja:'複雑性・多疾患併存'},
+    {key:'matters',         tag:'MM', name:'Matters Most',    ja:'大切にしていること'}
+  ];
+  var QS = window.QUESTIONS || [];
+  var KEY = 'geri-qbank-v1';
+  var mem = {};
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return mem; } }
+  function save(s){ mem = s; try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){} }
+  var answers = load();            // { questionId: chosenIndex }
+  var session = null;              // { list:[question], i:number }
+  var app = document.getElementById('app');
+
+  function el(tag, attrs, kids){
+    var n = document.createElement(tag);
+    for (var k in (attrs||{})){
+      if (k === 'class') n.className = attrs[k];
+      else if (k === 'onclick') n.addEventListener('click', attrs[k]);
+      else if (k === 'text') n.textContent = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    }
+    (kids||[]).forEach(function(c){ if (c) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function domainOf(key){ return DOMAINS.filter(function(d){ return d.key === key; })[0]; }
+  function inDomain(key){ return QS.filter(function(q){ return q.domain === key; }); }
+  function isRight(q){ return answers[q.id] === q.answer; }
+  function answered(q){ return typeof answers[q.id] === 'number'; }
+  function show(nodes){ app.innerHTML = ''; nodes.forEach(function(n){ if (n) app.appendChild(n); }); window.scrollTo(0,0); }
+
+  function home(){
+    session = null;
+    var done = QS.filter(answered).length;
+    var wrap = el('div', {class:'wrap'}, [
+      el('h1', {text:'老年医学オンライン問題集'}),
+      el('p', {class:'lead', text:'試作版。Geriatric 5Ms に沿った症例問題で、老年医学の考え方を学びます。'}),
+      el('h2', {text:'5つのMから選ぶ'})
+    ]);
+    DOMAINS.forEach(function(d){
+      var list = inDomain(d.key);
+      var n = list.filter(answered).length, r = list.filter(isRight).length;
+      var st = !list.length ? '準備中' : (n === list.length ? '正解 ' + r + '/' + list.length : n + '/' + list.length + ' 問');
+      wrap.appendChild(el('button', {class:'card domain', onclick:function(){ if (list.length) start(list); }}, [
+        el('span', {class:'tag', text:d.tag}),
+        el('span', {class:'nm'}, [d.name, el('small', {text:d.ja})]),
+        el('span', {class:'st' + (list.length && n === list.length ? ' done' : ''), text:st})
+      ]));
+    });
+    wrap.appendChild(el('p', {class:'note-s', text:'解答の記録はこの端末のブラウザにだけ保存されます。'}));
+    if (done) wrap.appendChild(el('button', {class:'linkbtn', text:'解答の記録を消す', onclick:function(){ answers = {}; save(answers); home(); }}));
+    var foot = el('div', {class:'foot'}, [el('div', {class:'in'}, [
+      el('button', {class:'btn', text: done && done < QS.length ? '続きから解く' : '全' + QS.length + '問を解く', onclick:function(){
+        var rest = QS.filter(function(q){ return !answered(q); });
+        if (!rest.length){ answers = {}; save(answers); rest = QS; }
+        start(rest);
+      }})
+    ])]);
+    show([wrap, foot]);
+  }
+
+  function start(list){ session = {list:list.slice(), i:0}; question(); }
+
+  function question(){
+    var q = session.list[session.i], d = domainOf(q.domain);
+    var chosen = answered(q) ? answers[q.id] : null;
+    var head = el('header', {class:'top'}, [
+      el('div', {class:'in'}, [
+        el('button', {text:'‹ 一覧', onclick:home}),
+        el('span', {class:'title', text:(session.i + 1) + ' / ' + session.list.length}),
+        el('span', {class:'lead', text:q.id})
+      ]),
+      el('div', {class:'bar'}, [el('i', {style:'width:' + Math.round((session.i + (chosen !== null ? 1 : 0)) / session.list.length * 100) + '%'})])
+    ]);
+    var wrap = el('div', {class:'wrap'}, [
+      el('span', {class:'badge', text:d.name + '｜' + d.ja}),
+      el('div', {class:'case'}, q.case.map(function(t){ return el('p', {text:t}); })),
+      el('p', {class:'stem', text:q.stem})
+    ]);
+    q.options.forEach(function(t, i){
+      var cls = 'opt', mark = null, note = null;
+      if (chosen !== null){
+        if (i === q.answer){ cls += ' correct'; mark = el('span', {class:'mark', text:'正解'}); }
+        else if (i === chosen){ cls += ' wrong'; mark = el('span', {class:'mark', text:'あなたの解答'}); }
+        note = el('span', {class:'note'}, [mark, q.optionNotes[i]]);
+      }
+      var b = el('button', {class:cls, onclick:function(){ if (chosen === null){ answers[q.id] = i; save(answers); question(); } }}, [
+        el('span', {class:'k', text:'abcde'[i]}),
+        el('span', {}, [t, note])
+      ]);
+      if (chosen !== null) b.disabled = true;
+      wrap.appendChild(b);
+    });
+    var foot = null;
+    if (chosen !== null){
+      var ok = chosen === q.answer;
+      wrap.appendChild(el('p', {class:'result ' + (ok ? 'ok' : 'ng'), text: ok ? '正解です' : '不正解です'}));
+      wrap.appendChild(el('h2', {text:'解説：' + q.theme}));
+      q.explanation.forEach(function(t){ wrap.appendChild(el('p', {text:t})); });
+      wrap.appendChild(el('div', {class:'point'}, [el('small', {text:'ポイント'}), q.point]));
+      if (q.bookRef){
+        var ref = q.bookRef.title + (q.bookRef.pages ? ' p.' + q.bookRef.pages : '') + (q.bookRef.section ? '「' + q.bookRef.section + '」' : '');
+        wrap.appendChild(el('div', {class:'book'}, [el('small', {text:'もっと詳しく'}), ref + (q.bookRef.pages ? '' : '（参照ページは準備中）')]));
+      }
+      if (q.refs && q.refs.length){
+        wrap.appendChild(el('h2', {text:'参考文献'}));
+        wrap.appendChild(el('ul', {class:'refs'}, q.refs.map(function(t){ return el('li', {text:t}); })));
+      }
+      var last = session.i === session.list.length - 1;
+      foot = el('div', {class:'foot'}, [el('div', {class:'in'}, [
+        el('button', {class:'btn', text: last ? '結果を見る' : '次の問題へ', onclick:function(){ if (last) result(); else { session.i++; question(); } }})
+      ])]);
+    }
+    show([head, wrap, foot]);
+    if (chosen !== null){ var r = app.querySelector('.result'); if (r && r.scrollIntoView) r.scrollIntoView({block:'center'}); }
+  }
+
+  function result(){
+    var list = session.list, right = list.filter(isRight).length;
+    var rows = DOMAINS.map(function(d){
+      var l = list.filter(function(q){ return q.domain === d.key; });
+      if (!l.length) return null;
+      return el('tr', {}, [el('td', {text:d.name + '（' + d.ja + '）'}), el('td', {text:l.filter(isRight).length + ' / ' + l.length})]);
+    });
+    var wrap = el('div', {class:'wrap'}, [
+      el('h1', {text:'結果'}),
+      el('p', {class:'score'}, [String(right), el('small', {text:' / ' + list.length + ' 問正解'})]),
+      el('table', {class:'sum'}, [el('tbody', {}, rows)])
+    ]);
+    var foot = el('div', {class:'foot'}, [el('div', {class:'in'}, [el('button', {class:'btn', text:'一覧に戻る', onclick:home})])]);
+    show([wrap, foot]);
+  }
+
+  home();
+})();
+</script>
+</body>
+</html>
