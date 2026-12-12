@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f5c63">
+<meta name="theme-color" content="#00aac8">
 <title>老年医学オンライン問題集（試作版）</title>
 <style>
 :root{
-  --bg:#f6f5f1; --card:#ffffff; --ink:#1d2326; --sub:#5b666b; --line:#e2e0d9;
-  --accent:#0f5c63; --accent-ink:#ffffff; --accent-soft:#e3efef;
-  --ok:#1f7a4d; --ok-soft:#e4f3ea; --ng:#b3382c; --ng-soft:#fae9e6; --point:#fbf3d9;
+  --bg:#ffffff; --card:#ffffff; --ink:#1a1a1a; --sub:#5a6a70; --line:#d5e3ea;
+  --accent:#287587; --accent-ink:#ffffff; --accent-soft:#e2f1f8; --bright:#00aac8;
+  --ok:#3f7d00; --ok-soft:#f0f9dc; --ng:#c2334f; --ng-soft:#fdebef; --point:#fff4d6; --point-line:#ffab00;
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#14181a; --card:#1e2427; --ink:#eceeee; --sub:#a3adb1; --line:#323a3e;
-    --accent:#5fb9c0; --accent-ink:#0c1f21; --accent-soft:#213437;
-    --ok:#6fcf97; --ok-soft:#1c3327; --ng:#f08a7e; --ng-soft:#3a2320; --point:#33301f;
+    --bg:#10191c; --card:#182428; --ink:#eaf1f3; --sub:#9fb2b9; --line:#2c3e44;
+    --accent:#4cc4dc; --accent-ink:#06222a; --accent-soft:#17323a; --bright:#00aac8;
+    --ok:#a6e04a; --ok-soft:#22300f; --ng:#ff8fa5; --ng-soft:#3a1c24; --point:#33290c; --point-line:#ffab00;
   }
 }
 *{box-sizing:border-box}
@@ -24,21 +24,23 @@ body{margin:0;background:var(--bg);color:var(--ink);
   font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;
   font-size:16px;line-height:1.75}
 .wrap{max-width:640px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
-header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top{position:sticky;top:0;z-index:5;background:var(--accent-soft);border-bottom:1px solid var(--line)}
 header.top .in{max-width:640px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;min-height:52px}
 header.top button{background:none;border:0;color:var(--accent);font-size:15px;padding:8px 4px;min-height:44px;cursor:pointer;font-family:inherit}
 header.top .title{font-weight:700;font-size:15px;flex:1}
 .bar{height:4px;background:var(--line)}
-.bar i{display:block;height:100%;background:var(--accent);transition:width .25s}
-h1{font-size:22px;line-height:1.4;margin:20px 0 4px}
+.bar i{display:block;height:100%;background:var(--bright);transition:width .25s}
+h1{font-size:22px;line-height:1.4;margin:0 0 4px}
+.hero{background:var(--accent-soft);margin:-16px -16px 8px;padding:24px 16px 16px;border-bottom:3px solid var(--bright)}
 h2{font-size:15px;margin:28px 0 8px;color:var(--sub);font-weight:700}
 p{margin:0 0 12px}
 .lead{color:var(--sub);font-size:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .domain{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 10px;cursor:pointer;
   font-family:inherit;font-size:16px;color:inherit;min-height:64px}
-.domain .tag{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);color:var(--accent);
-  display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.domain .tag{width:44px;height:44px;border-radius:50%;background:var(--bright);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;flex:none}
+.domain .nm b{color:var(--accent)}
 .domain .nm{flex:1;line-height:1.4}
 .domain .nm small{display:block;color:var(--sub);font-size:13px}
 .domain .st{font-size:13px;color:var(--sub);white-space:nowrap}
@@ -62,7 +64,7 @@ p{margin:0 0 12px}
 .opt.correct .mark{color:var(--ok)} .opt.wrong .mark{color:var(--ng)}
 .result{font-weight:700;font-size:18px;margin:18px 0 6px}
 .result.ok{color:var(--ok)} .result.ng{color:var(--ng)}
-.point{background:var(--point);border-radius:12px;padding:12px 14px;margin:14px 0;font-weight:700}
+.point{background:var(--point);border-left:4px solid var(--point-line);border-radius:8px;padding:12px 14px;margin:14px 0;font-weight:700}
 .point small{display:block;font-weight:400;color:var(--sub);font-size:12px}
 .book{border:1.5px solid var(--accent);border-radius:12px;padding:12px 14px;margin:14px 0}
 .book small{display:block;color:var(--accent);font-weight:700;font-size:12px}
@@ -86,11 +88,11 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
 <script>
 (function(){
   var DOMAINS = [
-    {key:'mind',            tag:'Mi', name:'Mind',            ja:'こころ・認知'},
-    {key:'mobility',        tag:'Mo', name:'Mobility',        ja:'からだ・移動'},
-    {key:'medications',     tag:'Me', name:'Medications',     ja:'薬'},
-    {key:'multicomplexity', tag:'Mc', name:'Multicomplexity', ja:'複雑性・多疾患併存'},
-    {key:'matters',         tag:'MM', name:'Matters Most',    ja:'大切にしていること'}
+    {key:'mind', name:'Mind',            ja:'こころ・認知'},
+    {key:'mobility', name:'Mobility',        ja:'からだ・移動'},
+    {key:'medications', name:'Medications',     ja:'薬'},
+    {key:'multicomplexity', name:'Multicomplexity', ja:'複雑性・多疾患併存'},
+    {key:'matters', name:'Matters Most',    ja:'大切にしていること'}
   ];
   var QS = window.QUESTIONS || [];
   var KEY = 'geri-qbank-v1';
@@ -122,8 +124,10 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
     session = null;
     var done = QS.filter(answered).length;
     var wrap = el('div', {class:'wrap'}, [
-      el('h1', {text:'老年医学オンライン問題集'}),
-      el('p', {class:'lead', text:'試作版。Geriatric 5Ms に沿った症例問題で、老年医学の考え方を学びます。'}),
+      el('div', {class:'hero'}, [
+        el('h1', {text:'老年医学オンライン問題集'}),
+        el('p', {class:'lead', text:'試作版。Geriatric 5Ms に沿った症例問題で、老年医学の考え方を学びます。'})
+      ]),
       el('h2', {text:'5つのMから選ぶ'})
     ]);
     DOMAINS.forEach(function(d){
@@ -131,8 +135,8 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
       var n = list.filter(answered).length, r = list.filter(isRight).length;
       var st = !list.length ? '準備中' : (n === list.length ? '正解 ' + r + '/' + list.length : n + '/' + list.length + ' 問');
       wrap.appendChild(el('button', {class:'card domain', onclick:function(){ if (list.length) start(list); }}, [
-        el('span', {class:'tag', text:d.tag}),
-        el('span', {class:'nm'}, [d.name, el('small', {text:d.ja})]),
+        el('span', {class:'tag', text:'M'}),
+        el('span', {class:'nm'}, [el('span', {}, d.name.split(' ').map(function(w, i){ return el('span', {}, [i ? ' ' : '', el('b', {text:w[0]}), w.slice(1)]); })), el('small', {text:d.ja})]),
         el('span', {class:'st' + (list.length && n === list.length ? ' done' : ''), text:st})
       ]));
     });
