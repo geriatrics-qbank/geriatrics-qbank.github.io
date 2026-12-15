@@ -117,7 +117,7 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
   var KEY = 'geri-qbank-v1';
   // 全体の正答率（Supabase）。url と key が空のあいだは送信も表示もしません。
   // key には公開用のキー（anon / publishable）だけを入れます。minN 件に達するまでは「集計中」と表示します。
-  var STATS = window.QBANK_STATS || {url:'', key:'', minN:30};
+  var STATS = window.QBANK_STATS || {url:'https://nqgiopdqyconkdzckjrh.supabase.co', key:'sb_publishable_n2O4po8AkrZHeBqRz7GNrg_F1mpbyGl', minN:30};
   var SENT_KEY = 'geri-qbank-sent', statsCache = {};
   function statsOn(){ return !!(STATS.url && STATS.key); }
   function sentIds(){ try{ return JSON.parse(localStorage.getItem(SENT_KEY)) || {}; }catch(e){ return {}; } }
