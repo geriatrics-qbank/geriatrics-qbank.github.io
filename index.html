@@ -84,6 +84,17 @@ p{margin:0 0 12px}
 table.sum{width:100%;border-collapse:collapse;font-size:15px}
 table.sum td{padding:10px 4px;border-bottom:1px solid var(--line)}
 table.sum td:last-child{text-align:right;white-space:nowrap}
+.stats{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0}
+.stats small{display:block;font-size:12px;color:var(--sub);font-weight:700;margin-bottom:4px}
+.stats .sub{font-size:12px;color:var(--sub);font-weight:400}
+.stats .rate{font-size:26px;font-weight:700;margin:0 0 8px;color:var(--accent)}
+.srow{display:flex;align-items:center;gap:8px;font-size:13px;margin:5px 0}
+.srow .k{width:1em;color:var(--sub)}
+.srow .sbar{flex:1;height:8px;border-radius:4px;background:var(--accent-soft);overflow:hidden}
+.srow .sbar i{display:block;height:100%;background:var(--sub);opacity:.55}
+.srow.ok .sbar i{background:var(--accent);opacity:1}
+.srow.ok .k,.srow.ok .sp{font-weight:700;color:var(--accent)}
+.srow .sp{width:3em;text-align:right;color:var(--sub)}
 .note-s{font-size:12px;color:var(--sub);margin-top:12px}
 .linkbtn{background:none;border:0;color:var(--sub);text-decoration:underline;font-size:13px;padding:10px 0;cursor:pointer;font-family:inherit}
 </style>
@@ -104,6 +115,51 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
   // approved を true にすると、作成・監修の表記が表示される。正式な了承までは false にしておく。
   var ORG = {approved:false, draftNote:'検討中の試作です。内容は確定したものではありません。', maker:'日本老年医学会 オンライン問題集作成ワーキンググループ', supervisor:'日本老年医学会 教育委員会'};
   var KEY = 'geri-qbank-v1';
+  // 全体の正答率（Supabase）。url と key が空のあいだは送信も表示もしません。
+  // key には公開用のキー（anon / publishable）だけを入れます。minN 件に達するまでは「集計中」と表示します。
+  var STATS = window.QBANK_STATS || {url:'', key:'', minN:30};
+  var SENT_KEY = 'geri-qbank-sent', statsCache = {};
+  function statsOn(){ return !!(STATS.url && STATS.key); }
+  function sentIds(){ try{ return JSON.parse(localStorage.getItem(SENT_KEY)) || {}; }catch(e){ return {}; } }
+  function api(path, body, extra){
+    var h = {'apikey':STATS.key, 'Authorization':'Bearer ' + STATS.key, 'Content-Type':'application/json'};
+    for (var k in (extra || {})) h[k] = extra[k];
+    return fetch(STATS.url.replace(/\/$/, '') + '/rest/v1/' + path, {method:'POST', headers:h, body:JSON.stringify(body)});
+  }
+  // 初回の解答だけを送る（解き直しは数えない）
+  function sendAnswer(q, i){
+    var sent = sentIds();
+    if (!statsOn() || sent[q.id]) return Promise.resolve();
+    sent[q.id] = 1; try{ localStorage.setItem(SENT_KEY, JSON.stringify(sent)); }catch(e){}
+    delete statsCache[q.id];
+    return api('responses', {question_id:q.id, choice:i}, {'Prefer':'return=minimal'}).catch(function(){});
+  }
+  function getStats(q){
+    if (statsCache[q.id]) return Promise.resolve(statsCache[q.id]);
+    return api('rpc/question_stats', {qid:q.id}).then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(rows){
+      var c = [0,0,0,0,0], total = 0;
+      rows.forEach(function(r){ if (r.choice >= 0 && r.choice < 5){ c[r.choice] = Number(r.n); total += Number(r.n); } });
+      return (statsCache[q.id] = {counts:c, total:total});
+    });
+  }
+  function statsBox(q, wait){
+    var box = el('div', {class:'stats'}, [el('small', {text:'全体の正答率'}), el('span', {class:'sub', text:'集計中…'})]);
+    (wait || Promise.resolve()).then(function(){ return getStats(q); }).then(function(s){
+      box.innerHTML = '';
+      box.appendChild(el('small', {text:'全体の正答率'}));
+      if (s.total < (STATS.minN || 0)){ box.appendChild(el('span', {class:'sub', text:'解答数が集まるまで集計中です。'})); return; }
+      var pct = function(n){ return Math.round(n / s.total * 100); };
+      box.appendChild(el('p', {class:'rate'}, [pct(s.counts[q.answer]) + '%', el('span', {class:'sub', text:'　初回の解答 ' + s.total + '件'})]));
+      s.counts.forEach(function(n, i){
+        box.appendChild(el('div', {class:'srow' + (i === q.answer ? ' ok' : '')}, [
+          el('span', {class:'k', text:'abcde'[i]}),
+          el('span', {class:'sbar'}, [el('i', {style:'width:' + pct(n) + '%'})]),
+          el('span', {class:'sp', text:pct(n) + '%'})
+        ]));
+      });
+    }).catch(function(){ box.style.display = 'none'; });
+    return box;
+  }
   var mem = {};
   function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return mem; } }
   function save(s){ mem = s; try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){} }
@@ -158,7 +214,7 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
     if (rb) wrap.appendChild(rb);
     wrap.appendChild(ORG.approved ? el('p', {class:'org'}, [el('b', {text:'作成'}), '　' + ORG.maker, el('br'), el('b', {text:'監修'}), '　' + ORG.supervisor]) : el('p', {class:'org', text:ORG.draftNote}));
     wrap.appendChild(el('button', {class:'linkbtn', text:'この問題集について（作問者一覧）', onclick:about}));
-    wrap.appendChild(el('p', {class:'note-s', text:'解答の記録はこの端末のブラウザにだけ保存されます。'}));
+    wrap.appendChild(el('p', {class:'note-s', text:'解答の記録はこの端末のブラウザにだけ保存されます。' + (statsOn() ? '全体の正答率を出すため、初回の解答（問題と選んだ選択肢のみ）を匿名で集計しています。' : '')}));
     if (done) wrap.appendChild(el('button', {class:'linkbtn', text:'解答の記録を消す', onclick:function(){ answers = {}; save(answers); home(); }}));
     var foot = el('div', {class:'foot'}, [el('div', {class:'in'}, [
       el('button', {class:'btn', text: done && done < QS.length ? '続きから解く' : '全' + QS.length + '問を解く', onclick:function(){
@@ -173,6 +229,7 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
   // retry=true のときは、前回の解答を伏せて解き直す（解き直した時点で記録を上書き）
   function start(list, retry){ session = {list:list.slice(), i:0, retry:!!retry, redone:{}}; question(); }
 
+  var pending = null;
   function question(){
     var q = session.list[session.i], d = domainOf(q.domain);
     var chosen = answered(q) && !(session.retry && !session.redone[q.id]) ? answers[q.id] : null;
@@ -196,7 +253,7 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
         else if (i === chosen){ cls += ' wrong'; mark = el('span', {class:'mark', text:'あなたの解答'}); }
         note = el('span', {class:'note'}, [mark, q.optionNotes[i]]);
       }
-      var b = el('button', {class:cls, onclick:function(){ if (chosen === null){ answers[q.id] = i; session.redone[q.id] = true; save(answers); question(); } }}, [
+      var b = el('button', {class:cls, onclick:function(){ if (chosen === null){ answers[q.id] = i; session.redone[q.id] = true; save(answers); pending = sendAnswer(q, i); question(); } }}, [
         el('span', {class:'k', text:'abcde'[i]}),
         el('span', {}, [t, note])
       ]);
@@ -207,6 +264,8 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
     if (chosen !== null){
       var ok = chosen === q.answer;
       wrap.appendChild(el('p', {class:'result ' + (ok ? 'ok' : 'ng'), text: ok ? '正解です' : '不正解です'}));
+      if (statsOn()) wrap.appendChild(statsBox(q, pending));
+      pending = null;
       wrap.appendChild(el('h2', {text:'解説：' + q.theme}));
       q.explanation.forEach(function(t){ wrap.appendChild(el('p', {text:t})); });
       wrap.appendChild(el('div', {class:'point'}, [el('small', {text:'ポイント'}), q.point]));

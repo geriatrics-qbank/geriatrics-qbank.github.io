@@ -6,3 +6,7 @@ Geriatric 5Ms に沿った症例問題を、スマートフォンで解ける形
 - `questions.js` 問題データ。1問を1つのかたまりで書きます。`answer` は正解の選択肢の番号（0始まり）、`bookRef.pages` に書籍の参照ページを入れると解説の下に表示されます。
 
 解答の記録は利用者の端末のブラウザにだけ保存されます。
+
+## 全体の正答率（Supabase）
+
+`index.html` の `STATS` に Supabase の Project URL と公開用キー（anon / publishable）を入れると、初回の解答（問題IDと選んだ選択肢のみ）を匿名で送信し、解説の上に全体の正答率と選択肢ごとの割合を表示します。空のあいだは送信も表示もしません。データベース側の設定は `supabase/setup.sql` を SQL Editor で1回実行します。`minN` 件に達するまでは「集計中」と表示します。
