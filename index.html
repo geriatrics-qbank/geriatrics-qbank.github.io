@@ -53,6 +53,7 @@ p{margin:0 0 12px}
 .btn{display:block;width:100%;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);
   font-size:17px;font-weight:700;padding:14px;min-height:52px;cursor:pointer;font-family:inherit}
 .btn.ghost{background:none;color:var(--accent);border:1px solid var(--accent)}
+.btn.retry{margin:14px 0 6px}
 .badge{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:700;
   border-radius:999px;padding:2px 12px;margin:12px 0 10px}
 .case p{margin-bottom:10px}
@@ -125,6 +126,12 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
   function inDomain(key){ return QS.filter(function(q){ return q.domain === key; }); }
   function isRight(q){ return answers[q.id] === q.answer; }
   function answered(q){ return typeof answers[q.id] === 'number'; }
+  function isWrong(q){ return answered(q) && !isRight(q); }
+  function retryBtn(list, cls){
+    var wrong = list.filter(isWrong);
+    if (!wrong.length) return null;
+    return el('button', {class:cls, text:'間違えた問題だけ解く（' + wrong.length + '問）', onclick:function(){ start(wrong, true); }});
+  }
   function show(nodes){ app.innerHTML = ''; nodes.forEach(function(n){ if (n) app.appendChild(n); }); window.scrollTo(0,0); }
 
   function home(){
@@ -147,6 +154,8 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
         el('span', {class:'st' + (list.length && n === list.length ? ' done' : ''), text:st})
       ]));
     });
+    var rb = retryBtn(QS, 'btn ghost retry');
+    if (rb) wrap.appendChild(rb);
     wrap.appendChild(ORG.approved ? el('p', {class:'org'}, [el('b', {text:'作成'}), '　' + ORG.maker, el('br'), el('b', {text:'監修'}), '　' + ORG.supervisor]) : el('p', {class:'org', text:ORG.draftNote}));
     wrap.appendChild(el('button', {class:'linkbtn', text:'この問題集について（作問者一覧）', onclick:about}));
     wrap.appendChild(el('p', {class:'note-s', text:'解答の記録はこの端末のブラウザにだけ保存されます。'}));
@@ -161,11 +170,12 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
     show([wrap, foot]);
   }
 
-  function start(list){ session = {list:list.slice(), i:0}; question(); }
+  // retry=true のときは、前回の解答を伏せて解き直す（解き直した時点で記録を上書き）
+  function start(list, retry){ session = {list:list.slice(), i:0, retry:!!retry, redone:{}}; question(); }
 
   function question(){
     var q = session.list[session.i], d = domainOf(q.domain);
-    var chosen = answered(q) ? answers[q.id] : null;
+    var chosen = answered(q) && !(session.retry && !session.redone[q.id]) ? answers[q.id] : null;
     var head = el('header', {class:'top'}, [
       el('div', {class:'in'}, [
         el('button', {text:'‹ 一覧', onclick:home}),
@@ -186,7 +196,7 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
         else if (i === chosen){ cls += ' wrong'; mark = el('span', {class:'mark', text:'あなたの解答'}); }
         note = el('span', {class:'note'}, [mark, q.optionNotes[i]]);
       }
-      var b = el('button', {class:cls, onclick:function(){ if (chosen === null){ answers[q.id] = i; save(answers); question(); } }}, [
+      var b = el('button', {class:cls, onclick:function(){ if (chosen === null){ answers[q.id] = i; session.redone[q.id] = true; save(answers); question(); } }}, [
         el('span', {class:'k', text:'abcde'[i]}),
         el('span', {}, [t, note])
       ]);
@@ -242,10 +252,12 @@ table.sum td:last-child{text-align:right;white-space:nowrap}
       return el('tr', {}, [el('td', {text:d.name + '（' + d.ja + '）'}), el('td', {text:l.filter(isRight).length + ' / ' + l.length})]);
     });
     var wrap = el('div', {class:'wrap'}, [
-      el('h1', {text:'結果'}),
+      el('h1', {text: session.retry ? '解き直しの結果' : '結果'}),
       el('p', {class:'score'}, [String(right), el('small', {text:' / ' + list.length + ' 問正解'})]),
       el('table', {class:'sum'}, [el('tbody', {}, rows)])
     ]);
+    var rb = retryBtn(list, 'btn ghost retry');
+    if (rb) wrap.appendChild(rb);
     var foot = el('div', {class:'foot'}, [el('div', {class:'in'}, [el('button', {class:'btn', text:'一覧に戻る', onclick:home})])]);
     show([wrap, foot]);
   }
